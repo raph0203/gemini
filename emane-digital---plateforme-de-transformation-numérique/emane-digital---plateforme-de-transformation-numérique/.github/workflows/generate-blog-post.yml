@@ -6,6 +6,7 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch: # Permet l'exécution manuelle
 
+
 jobs:
   generate-post:
     runs-on: ubuntu-latest
