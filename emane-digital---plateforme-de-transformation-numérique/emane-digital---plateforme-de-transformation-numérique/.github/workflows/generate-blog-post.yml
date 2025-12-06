@@ -1,0 +1,58 @@
+name: Generate Weekly Blog Post
+
+on:
+  schedule:
+    # Exécute chaque lundi à 9h00 UTC (10h00 heure de Dakar)
+    - cron: '0 9 * * 1'
+  workflow_dispatch: # Permet l'exécution manuelle
+
+jobs:
+  generate-post:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Generate blog post
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          npm run generate:blog
+      
+      - name: Configure Git
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+      
+      - name: Commit and push changes
+        run: |
+          git add blogData.ts
+          git diff --staged --quiet || git commit -m "🤖 Auto-generate weekly blog post [skip ci]"
+          git push
+      
+      - name: Build project
+        run: npm run build
+      
+      - name: Notify success
+        if: success()
+        run: |
+          echo "✅ Article généré et publié avec succès !"
+          echo "📅 Date: $(date)"
+      
+      - name: Notify failure
+        if: failure()
+        run: |
+          echo "❌ Échec de la génération de l'article"
+          echo "📅 Date: $(date)"
